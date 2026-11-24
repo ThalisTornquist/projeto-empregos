@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import os
-from datetime import date, datetime
+from contextlib import asynccontextmanager
+from datetime import date, datetime, timezone
 from enum import Enum
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -56,7 +57,9 @@ class ApplicationRecord(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     application_date: Mapped[date] = mapped_column(Date, nullable=False)
     link: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
 
 
 class ApplicationStatus(str, Enum):
@@ -157,10 +160,19 @@ def to_application(row: ApplicationRecord) -> ApplicationOut:
     return ApplicationOut(id=row.id, company=row.company, role=row.role, status=row.status, date=row.application_date, link=row.link)
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if AUTH_MODE not in {"local", "supabase"}:
+        raise RuntimeError("TRAMPOFACIL_AUTH_MODE deve ser 'local' ou 'supabase'.")
+    initialize_database()
+    yield
+
+
 app = FastAPI(
     title="TrampoFácil API",
     description="API multiusuário para acompanhamento pessoal de candidaturas.",
     version="2.0.0",
+    lifespan=lifespan,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -169,13 +181,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "Authorization", "apikey"],
 )
-
-
-@app.on_event("startup")
-def on_startup() -> None:
-    if AUTH_MODE not in {"local", "supabase"}:
-        raise RuntimeError("TRAMPOFACIL_AUTH_MODE deve ser 'local' ou 'supabase'.")
-    initialize_database()
 
 
 @app.get("/health")

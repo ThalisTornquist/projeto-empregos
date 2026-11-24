@@ -14,6 +14,17 @@ $env:TRAMPOFACIL_AUTH_MODE="local"
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
+## Testes automatizados
+
+Na pasta `backend/`, instale as dependências e execute:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+Os testes usam um banco SQLite em memória e simulam as respostas do Supabase. Eles cobrem validação do token, acesso sem sessão, isolamento entre usuários e as operações de listar, filtrar, criar, atualizar e excluir candidaturas. Nenhuma conta ou banco real é acessado.
+
 SQLite é criado em `data/trampofacil.db`; registros anteriores são preservados e associados ao perfil local de desenvolvimento. O modo local recusa solicitações que não venham da própria máquina. Documentação: `http://127.0.0.1:8000/docs`.
 
 ## Autenticação e isolamento

@@ -76,6 +76,10 @@ python -m http.server 5500
 
 Abra [http://127.0.0.1:5500](http://127.0.0.1:5500). Use um servidor HTTP local; abrir o HTML diretamente como arquivo pode impedir que recursos e autenticação funcionem como esperado.
 
+## Executar os testes da API
+
+Na pasta `backend/`, instale as dependências de desenvolvimento com `python -m pip install -r requirements-dev.txt` e rode `python -m pytest -q`. A suíte usa um banco temporário em memória e respostas simuladas do Supabase, sem acessar contas ou dados reais. Veja o [guia da API](backend/README.md) para detalhes do que é coberto.
+
 ## Estrutura
 
 ```text
