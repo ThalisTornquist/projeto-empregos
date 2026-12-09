@@ -1,0 +1,39 @@
+name: Supabase Keep Alive
+
+on:
+  schedule:
+    - cron: '0 12 */3 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check Supabase Auth health
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          : "${SUPABASE_URL:?Missing GitHub secret SUPABASE_URL}"
+          : "${SUPABASE_ANON_KEY:?Missing GitHub secret SUPABASE_ANON_KEY}"
+
+          http_status="$(curl --silent --show-error --output /dev/null \
+            --write-out '%{http_code}' --connect-timeout 10 --max-time 30 \
+            --request GET \
+            --header "apikey: ${SUPABASE_ANON_KEY}" \
+            --header "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            "${SUPABASE_URL%/}/auth/v1/health")"
+
+          case "$http_status" in
+            2[0-9][0-9])
+              printf 'Supabase Auth health returned HTTP %s.\n' "$http_status"
+              ;;
+            *)
+              printf '::error::Supabase Auth health returned HTTP %s.\n' "$http_status"
+              exit 1
+              ;;
+          esac
